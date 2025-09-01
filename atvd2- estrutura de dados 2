@@ -1,0 +1,237 @@
+using System;
+
+class Venda
+{
+    public int Qtde { get; set; }
+    public double Valor { get; set; }
+
+    public double ValorMedio()
+    {
+        if (Qtde > 0) return Valor / Qtde;
+        return 0;
+    }
+}
+
+class Vendedor
+{
+    public int Id { get; set; }
+    public string Nome { get; set; }
+    public double PercComissao { get; set; }
+    public Venda[] AsVendas { get; set; } = new Venda[31];
+
+    public void RegistrarVenda(int dia, Venda venda)
+    {
+        if (dia >= 1 && dia <= 31)
+        {
+            AsVendas[dia - 1] = venda;
+        }
+    }
+
+    public double ValorVendas()
+    {
+        double total = 0;
+        foreach (var v in AsVendas)
+        {
+            if (v != null) total += v.Valor;
+        }
+        return total;
+    }
+
+    public double ValorComissao()
+    {
+        return ValorVendas() * PercComissao / 100.0;
+    }
+
+    public double ValorMedioDiario()
+    {
+        int dias = 0;
+        double soma = 0;
+        foreach (var v in AsVendas)
+        {
+            if (v != null)
+            {
+                soma += v.ValorMedio();
+                dias++;
+            }
+        }
+        return dias > 0 ? soma / dias : 0;
+    }
+}
+
+class Vendedores
+{
+    public Vendedor[] OsVendedores { get; set; }
+    public int Max { get; set; }
+    public int Qtde { get; set; }
+
+    public Vendedores(int max)
+    {
+        Max = max;
+        OsVendedores = new Vendedor[max];
+        Qtde = 0;
+    }
+
+    public bool AddVendedor(Vendedor v)
+    {
+        if (Qtde < Max)
+        {
+            OsVendedores[Qtde++] = v;
+            return true;
+        }
+        return false;
+    }
+
+    public bool DelVendedor(int id)
+    {
+        for (int i = 0; i < Qtde; i++)
+        {
+            if (OsVendedores[i].Id == id)
+            {
+                if (OsVendedores[i].ValorVendas() == 0)
+                {
+                    for (int j = i; j < Qtde - 1; j++)
+                    {
+                        OsVendedores[j] = OsVendedores[j + 1];
+                    }
+                    Qtde--;
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    public Vendedor SearchVendedor(int id)
+    {
+        for (int i = 0; i < Qtde; i++)
+        {
+            if (OsVendedores[i].Id == id) return OsVendedores[i];
+        }
+        return null;
+    }
+
+    public double ValorVendas()
+    {
+        double total = 0;
+        for (int i = 0; i < Qtde; i++)
+        {
+            total += OsVendedores[i].ValorVendas();
+        }
+        return total;
+    }
+
+    public double ValorComissao()
+    {
+        double total = 0;
+        for (int i = 0; i < Qtde; i++)
+        {
+            total += OsVendedores[i].ValorComissao();
+        }
+        return total;
+    }
+
+    public void Listar()
+    {
+        double totalVendas = 0, totalComissao = 0;
+        for (int i = 0; i < Qtde; i++)
+        {
+            var v = OsVendedores[i];
+            Console.WriteLine($"ID: {v.Id}, Nome: {v.Nome}, Total Vendas: {v.ValorVendas():F2}, Comissão: {v.ValorComissao():F2}");
+            totalVendas += v.ValorVendas();
+            totalComissao += v.ValorComissao();
+        }
+        Console.WriteLine($"\nTOTAL GERAL DE VENDAS: {totalVendas:F2}, TOTAL DE COMISSÕES: {totalComissao:F2}");
+    }
+}
+
+class Program
+{
+    static void Main()
+    {
+        Vendedores vendedores = new Vendedores(10);
+
+        while (true)
+        {
+            Console.WriteLine("\n--- MENU ---");
+            Console.WriteLine("0. Sair");
+            Console.WriteLine("1. Cadastrar vendedor");
+            Console.WriteLine("2. Consultar vendedor");
+            Console.WriteLine("3. Excluir vendedor");
+            Console.WriteLine("4. Registrar venda");
+            Console.WriteLine("5. Listar vendedores");
+            Console.Write("Escolha: ");
+            int op = int.Parse(Console.ReadLine());
+
+            if (op == 0) break;
+
+            switch (op)
+            {
+                case 1:
+                    if (vendedores.Qtde >= vendedores.Max)
+                    {
+                        Console.WriteLine("Limite de vendedores atingido!");
+                        break;
+                    }
+                    Vendedor v = new Vendedor();
+                    Console.Write("ID: ");
+                    v.Id = int.Parse(Console.ReadLine());
+                    Console.Write("Nome: ");
+                    v.Nome = Console.ReadLine();
+                    Console.Write("Percentual de comissão (%): ");
+                    v.PercComissao = double.Parse(Console.ReadLine());
+                    vendedores.AddVendedor(v);
+                    break;
+
+                case 2:
+                    Console.Write("ID do vendedor: ");
+                    int idc = int.Parse(Console.ReadLine());
+                    var vend = vendedores.SearchVendedor(idc);
+                    if (vend != null)
+                    {
+                        Console.WriteLine($"ID: {vend.Id}, Nome: {vend.Nome}");
+                        Console.WriteLine($"Total de vendas: {vend.ValorVendas():F2}");
+                        Console.WriteLine($"Comissão: {vend.ValorComissao():F2}");
+                        Console.WriteLine($"Valor médio diário: {vend.ValorMedioDiario():F2}");
+                    }
+                    else Console.WriteLine("Vendedor não encontrado!");
+                    break;
+
+                case 3:
+                    Console.Write("ID do vendedor: ");
+                    int ide = int.Parse(Console.ReadLine());
+                    if (vendedores.DelVendedor(ide))
+                        Console.WriteLine("Vendedor excluído.");
+                    else
+                        Console.WriteLine("Não foi possível excluir (pode ter vendas registradas).");
+                    break;
+
+                case 4:
+                    Console.Write("ID do vendedor: ");
+                    int idv = int.Parse(Console.ReadLine());
+                    var vendVenda = vendedores.SearchVendedor(idv);
+                    if (vendVenda != null)
+                    {
+                        Console.Write("Dia (1-31): ");
+                        int dia = int.Parse(Console.ReadLine());
+                        Console.Write("Quantidade: ");
+                        int q = int.Parse(Console.ReadLine());
+                        Console.Write("Valor total: ");
+                        double val = double.Parse(Console.ReadLine());
+                        Venda venda = new Venda { Qtde = q, Valor = val };
+                        vendVenda.RegistrarVenda(dia, venda);
+                        Console.WriteLine("Venda registrada!");
+                    }
+                    else Console.WriteLine("Vendedor não encontrado!");
+                    break;
+
+                case 5:
+                    vendedores.Listar();
+                    break;
+
+                default:
+                    Console.WriteLine("Opção inválida!");
+                    break;
+            }
+        }
+    }
+}
